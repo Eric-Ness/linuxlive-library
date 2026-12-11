@@ -34,6 +34,16 @@ MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 INK, MUTED, FAINT, LINE, PAGE, ACCENT = "#121821", "#5b6472", "#8a93a1", "#e6e8ec", "#f3f4f6", "#ff7a1a"
 
 
+import re
+
+# Gmail turns a bare "linuxlive.com" into its own blue link; ours, in the text's colour, it leaves alone.
+DOMAIN = re.compile(r"\b((?:docs\.)?linuxlive\.com)\b(?![\w/.-]*\w)")
+
+
+def shown(s: str, color: str) -> str:
+    return DOMAIN.sub(lambda m: f'<a href="https://{m.group(1)}" style="color:{color};text-decoration:none">{m.group(1)}</a>', html.escape(s))
+
+
 def email_html(title: str, preheader: str, lead: str, content: str, button: tuple[str, str], footer: str) -> str:
     """One email in linuxlive.com's look. lead, title and footer are text; content is safe HTML."""
     e = html.escape
@@ -48,14 +58,14 @@ def email_html(title: str, preheader: str, lead: str, content: str, button: tupl
       <a href="https://linuxlive.com/library/" style="text-decoration:none"><img src="{LOGO}" width="32" height="32" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:8px"><span style="display:inline-block;vertical-align:middle;padding-left:10px;font-family:{MONO};font-size:19px;font-weight:700;color:{INK}">linuxlive</span></a><span style="display:inline-block;vertical-align:middle;padding-left:10px;font-size:13px;color:{MUTED}">Library</span>
     </td></tr>
     <tr><td style="background:#ffffff;border:1px solid {LINE};border-radius:14px;padding:28px 28px 22px">
-      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:{INK}">{e(title)}</h1>
-      <p style="margin:0 0 18px;font-size:16px;line-height:1.55;color:{INK}">{e(lead)}</p>
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:{INK}">{shown(title, INK)}</h1>
+      <p style="margin:0 0 18px;font-size:16px;line-height:1.55;color:{INK}">{shown(lead, INK)}</p>
       {content}
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 4px"><tr><td style="border-radius:10px;background:{ACCENT}">
         <a href="{e(href)}" style="display:inline-block;padding:13px 22px;font-family:{FONT};font-size:16px;font-weight:700;color:{INK};text-decoration:none;border-radius:10px">{e(text)}</a>
       </td></tr></table>
     </td></tr>
-    <tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.5;color:{FAINT}">{e(footer)}</td></tr>
+    <tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.5;color:{FAINT}">{shown(footer, FAINT)}</td></tr>
   </table>
 </td></tr></table>
 </body></html>"""
@@ -174,7 +184,7 @@ def compose(event_name: str, event: dict, repo: str) -> dict | None:
         + "".join(f'<tr><td width="120" style="width:120px;padding:9px 10px 9px 0;color:{MUTED};vertical-align:top;border-bottom:1px solid {LINE}">{k}</td>'
                   f'<td style="padding:9px 0;color:{INK};vertical-align:top;border-bottom:1px solid {LINE}">{v}</td></tr>' for k, v in rows)
         + "</table>"
-        + (f'<div style="margin:18px 0 0;padding:12px 16px;border-left:3px solid {ACCENT};background:#fafafb;font-size:14px;line-height:1.55;color:{INK}">{e(body).replace(chr(10), "<br>")}</div>' if body else "")
+        + (f'<div style="margin:18px 0 0;padding:12px 16px;border-left:3px solid {ACCENT};background:#fafafb;font-size:14px;line-height:1.55;color:{INK}">{shown(body, INK).replace(chr(10), "<br>")}</div>' if body else "")
     )
     button = (result[1], "See the check") if result and not result[0] else (f'{pr["html_url"]}/files', "Review the files")
     html_body = email_html(subject, lead, lead, details, button, "Sent by the linuxlive Library's notify workflow to its maintainer.")
