@@ -20,6 +20,7 @@ import json
 import os
 import sys
 import urllib.request
+import uuid
 from typing import Any
 
 # notify.linuxlive.com is verified in Resend (its DNS records are in Cloudflare).
@@ -51,7 +52,7 @@ def email_html(title: str, preheader: str, lead: str, content: str, button: tupl
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{e(title)}</title></head>
 <body style="margin:0;padding:0;background:{PAGE}">
-<div style="display:none;max-height:0;overflow:hidden">{e(preheader)}</div>
+<div style="display:none;max-height:0;overflow:hidden">{e(preheader)}{"&#847;&zwnj;&nbsp;" * 80}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{PAGE}"><tr><td align="center" style="padding:28px 12px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:{FONT}">
     <tr><td style="padding:0 4px 14px">
@@ -205,7 +206,9 @@ def _strip(fragment: str) -> str:
 
 
 def send(mail: dict, to: str, key: str) -> None:
-    payload = json.dumps({"from": SENDER, "to": [to], "subject": mail["subject"], "html": mail["html"], "text": mail["text"]}).encode()
+    # A new X-Entity-Ref-ID each time keeps Gmail from threading these and hiding repeated text.
+    payload = json.dumps({"from": SENDER, "to": [to], "subject": mail["subject"], "html": mail["html"], "text": mail["text"],
+                          "headers": {"X-Entity-Ref-ID": str(uuid.uuid4())}}).encode()
     req = urllib.request.Request(
         "https://api.resend.com/emails",
         data=payload,
