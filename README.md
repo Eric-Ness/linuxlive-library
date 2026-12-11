@@ -15,6 +15,11 @@ opens the pull request for you, on a branch `submit/<your-login>/<slug>` in this
 repository, and mentions you in it so you can follow the review. You need no
 repository or build of your own; CI builds and boot-tests it here.
 
+No GitHub account? Sign in to linuxlive.com with your email address instead.
+You choose a name, shown as `~yourname` (GitHub logins never have a `~`), the
+pull request goes on `member/<yourname>/<slug>`, and linuxlive.com emails you
+when it is merged or closed.
+
 To do it by hand instead:
 
 1. Make it first: start from the template
