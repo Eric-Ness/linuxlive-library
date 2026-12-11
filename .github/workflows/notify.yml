@@ -1,17 +1,19 @@
 # Emails the maintainer about Library submissions through Resend: when a pull
-# request opens, and when its check (check.yml) finishes, passed or failed.
-# scripts/notify.py reads only the event and GitHub's API. Nothing from the pull
-# request is checked out or run, which is why this workflow may hold the Resend
-# key even for pull requests from forks. Secrets: RESEND_API_KEY, NOTIFY_EMAIL.
+# request's check (check.yml) starts for the first time (a new submission), and
+# when it finishes, passed or failed. scripts/notify.py reads only the event and
+# GitHub's API. Nothing from the pull request is checked out or run, which is
+# why this workflow may hold the Resend key even for pull requests from forks.
+# Secrets: RESEND_API_KEY, NOTIFY_EMAIL.
+#
+# Not pull_request_target: since late 2026 GitHub refuses that trigger on public
+# repositories unless an Actions policy allows it (every run was a "startup
+# failure"), and workflow_run on check.yml tells us the same thing.
 name: notify
 
 on:
-  pull_request_target:
-    types: [opened, reopened]
-    paths: ["distros/**"]
   workflow_run:
     workflows: [check]
-    types: [completed]
+    types: [requested, completed]
 
 permissions:
   contents: read
