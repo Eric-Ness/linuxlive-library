@@ -23,6 +23,40 @@ from typing import Any
 SENDER = "linuxlive Library <library@notify.linuxlive.com>"
 UA = "linuxlive-library-notify"
 
+# The look of linuxlive.com's emails (src/worker/mail.js in linuxlive-site): a
+# light card with the >_ logo, a heading, one orange button. Change both together.
+LOGO = "https://linuxlive.com/email/logo.png"
+FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+INK, MUTED, FAINT, LINE, PAGE, ACCENT = "#121821", "#5b6472", "#8a93a1", "#e6e8ec", "#f3f4f6", "#ff7a1a"
+
+
+def email_html(title: str, preheader: str, lead: str, content: str, button: tuple[str, str], footer: str) -> str:
+    """One email in linuxlive.com's look. lead, title and footer are text; content is safe HTML."""
+    e = html.escape
+    href, text = button
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{e(title)}</title></head>
+<body style="margin:0;padding:0;background:{PAGE}">
+<div style="display:none;max-height:0;overflow:hidden">{e(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{PAGE}"><tr><td align="center" style="padding:28px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:{FONT}">
+    <tr><td style="padding:0 4px 14px">
+      <a href="https://linuxlive.com/library/" style="text-decoration:none"><img src="{LOGO}" width="32" height="32" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:8px"><span style="display:inline-block;vertical-align:middle;padding-left:10px;font-family:{MONO};font-size:19px;font-weight:700;color:{INK}">linuxlive</span></a><span style="display:inline-block;vertical-align:middle;padding-left:10px;font-size:13px;color:{MUTED}">Library</span>
+    </td></tr>
+    <tr><td style="background:#ffffff;border:1px solid {LINE};border-radius:14px;padding:28px 28px 22px">
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:{INK}">{e(title)}</h1>
+      <p style="margin:0 0 18px;font-size:16px;line-height:1.55;color:{INK}">{e(lead)}</p>
+      {content}
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0 4px"><tr><td style="border-radius:10px;background:{ACCENT}">
+        <a href="{e(href)}" style="display:inline-block;padding:13px 22px;font-family:{FONT};font-size:16px;font-weight:700;color:{INK};text-decoration:none;border-radius:10px">{e(text)}</a>
+      </td></tr></table>
+    </td></tr>
+    <tr><td style="padding:16px 6px 0;font-size:12px;line-height:1.5;color:{FAINT}">{e(footer)}</td></tr>
+  </table>
+</td></tr></table>
+</body></html>"""
+
 
 def api(path: str) -> Any:
     req = urllib.request.Request(
@@ -63,13 +97,30 @@ def distros_in(repo: str, number: int) -> list[str]:
     return sorted(slugs)
 
 
+def submitter(pr: dict) -> tuple[str, str | None]:
+    """Who a pull request is from: for one linuxlive.com opened (submit/<login>/<slug>
+    or member/<handle>/<slug> in this repository), the person it names, else its author.
+    Returns (name, GitHub profile URL or None for an email account)."""
+    ref = (pr.get("head") or {}).get("ref") or ""
+    same = ((pr.get("head") or {}).get("repo") or {}).get("full_name") == ((pr.get("base") or {}).get("repo") or {}).get("full_name")
+    parts = ref.split("/")
+    if same and len(parts) == 3 and parts[0] == "submit":
+        return parts[1], f"https://github.com/{parts[1]}"
+    if same and len(parts) == 3 and parts[0] == "member":
+        return f"~{parts[1]}", None
+    login = pr["user"]["login"]
+    return login, f"https://github.com/{login}"
+
+
 def compose(event_name: str, event: dict, repo: str) -> dict | None:
     """The email for this event, or None when there is nothing to say."""
     if event_name == "pull_request_target":
         pr = event["pull_request"]
         verb = "Reopened" if event.get("action") == "reopened" else "New"
         subject = f"{verb} Library submission: {pr['title']}"
-        lead = f"{pr['user']['login']} opened a pull request in the Library. Its check is building and boot-testing it now; another email follows when it finishes."
+        who, _ = submitter(pr)
+        via = " through linuxlive.com" if who.lower() != pr["user"]["login"].lower() else ""
+        lead = f"{who} sent a distro to the Library{via}. Its check is building and boot-testing it now; another email follows when it finishes."
         result = None
     elif event_name == "workflow_run":
         run = event["workflow_run"]
@@ -95,21 +146,23 @@ def compose(event_name: str, event: dict, repo: str) -> dict | None:
     if len(body) > 600:
         body = body[:600].rstrip() + "…"
     e = html.escape
+    link = f'style="color:#c2540a"'
     rows = [
-        ("Pull request", f'<a href="{e(pr["html_url"])}">#{number}: {e(pr["title"])}</a>'),
-        ("Author", f'<a href="https://github.com/{e(pr["user"]["login"])}">{e(pr["user"]["login"])}</a>'),
+        ("Pull request", f'<a href="{e(pr["html_url"])}" {link}>#{number}: {e(pr["title"])}</a>'),
+        ("Author", (lambda who, url: f'<a href="{e(url)}" {link}>{e(who)}</a>' if url else f"{e(who)} (signed in with email)")(*submitter(pr))),
         ("Distro folder", e(", ".join(f"distros/{s}/" for s in slugs) or "none")),
     ]
     if result:
-        rows.append(("Check", f'<a href="{e(result[1])}">{"passed" if result[0] else "failed"}</a>'))
-    html_body = (
-        f"<p>{e(lead)}</p>"
-        + "<table cellpadding=\"4\">"
-        + "".join(f"<tr><td><strong>{k}</strong></td><td>{v}</td></tr>" for k, v in rows)
+        rows.append(("Check", f'<a href="{e(result[1])}" {link}>{"passed" if result[0] else "failed"}</a>'))
+    details = (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;border-top:1px solid {LINE}">'
+        + "".join(f'<tr><td width="120" style="width:120px;padding:9px 10px 9px 0;color:{MUTED};vertical-align:top;border-bottom:1px solid {LINE}">{k}</td>'
+                  f'<td style="padding:9px 0;color:{INK};vertical-align:top;border-bottom:1px solid {LINE}">{v}</td></tr>' for k, v in rows)
         + "</table>"
-        + (f"<p><strong>Description</strong></p><blockquote>{e(body).replace(chr(10), '<br>')}</blockquote>" if body else "")
-        + f'<p><a href="{e(pr["html_url"])}/files">Review the files</a></p>'
+        + (f'<div style="margin:18px 0 0;padding:12px 16px;border-left:3px solid {ACCENT};background:#fafafb;font-size:14px;line-height:1.55;color:{INK}">{e(body).replace(chr(10), "<br>")}</div>' if body else "")
     )
+    button = (result[1], "See the check") if result and not result[0] else (f'{pr["html_url"]}/files', "Review the files")
+    html_body = email_html(subject, lead, lead, details, button, "Sent by the linuxlive Library's notify workflow to its maintainer.")
     text_body = "\n".join([lead, "", *(f"{k}: {html.unescape(_strip(v))}" for k, v in rows), "", pr["html_url"]])
     return {"subject": subject, "html": html_body, "text": text_body}
 
