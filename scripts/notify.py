@@ -1,9 +1,12 @@
 """Emails the Library's maintainer about a submission, through Resend.
 
-Run by .github/workflows/notify.yml for two events:
+Run by .github/workflows/notify.yml on workflow_run of check.yml:
 
-- pull_request_target (opened, reopened): "New Library submission: <title>"
-- workflow_run of check.yml (completed): "Library check passed/failed: <title>"
+- requested, the pull request's first check (it opened within NEW_WINDOW of
+  the run): "New Library submission: <title>"
+- completed: "Library check passed/failed: <title>"
+
+(Not pull_request_target, which GitHub now refuses on public repositories.)
 
 It reads only the event and GitHub's API, and never checks out or runs the
 submitted code. Needs RESEND_API_KEY and NOTIFY_EMAIL (Actions secrets); without
@@ -112,18 +115,30 @@ def submitter(pr: dict) -> tuple[str, str | None]:
     return login, f"https://github.com/{login}"
 
 
+NEW_WINDOW = 600  # seconds: a check requested this soon after the pull request opened is its first
+
+
+def _when(stamp: str) -> float:
+    from datetime import datetime
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+
+
 def compose(event_name: str, event: dict, repo: str) -> dict | None:
     """The email for this event, or None when there is nothing to say."""
-    if event_name == "pull_request_target":
-        pr = event["pull_request"]
-        verb = "Reopened" if event.get("action") == "reopened" else "New"
-        subject = f"{verb} Library submission: {pr['title']}"
+    run = event.get("workflow_run") or {}
+    if event_name == "workflow_run" and event.get("action") == "requested":
+        if run.get("event") != "pull_request":
+            return None
+        pr = pull_for_run(repo, run)
+        # Only the first check of a new pull request; later pushes re-run it.
+        if not pr or abs(_when(run["created_at"]) - _when(pr["created_at"])) > NEW_WINDOW:
+            return None
+        subject = f"New Library submission: {pr['title']}"
         who, _ = submitter(pr)
         via = " through linuxlive.com" if who.lower() != pr["user"]["login"].lower() else ""
         lead = f"{who} sent a distro to the Library{via}. Its check is building and boot-testing it now; another email follows when it finishes."
         result = None
     elif event_name == "workflow_run":
-        run = event["workflow_run"]
         if run.get("event") != "pull_request":
             return None
         conclusion = run.get("conclusion")
