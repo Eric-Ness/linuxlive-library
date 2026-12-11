@@ -1,0 +1,6 @@
+name: "My Distro"
+author: "Eric-Ness"
+tagline: "Test of sharing from the Workshop. Please close, not merge."
+about: "A test submission from linuxlive.com's Workshop, to check that the site opens the pull request and the Library's check accepts it. It will be closed."
+credits: "The wallpaper and logo are linuxlive.com's placeholders."
+license: "CC0-1.0"
