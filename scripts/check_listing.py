@@ -1,6 +1,6 @@
 """Checks the distro folders a change touches, and says which to build or remove.
 
-    python scripts/check_listing.py BASE HEAD [--pr-author LOGIN] [--many]
+    python scripts/check_listing.py BASE HEAD [--pr-author LOGIN [--head-ref REF --same-repo]] [--many]
     python scripts/check_listing.py --slug SLUG
     python scripts/check_listing.py --all
 
@@ -14,6 +14,13 @@ may hold a boot splash's Plymouth script (text, a .script in assets/), scripts
 (text, in scripts/) and files (in files/) its spec names, at most 30 MB in all,
 with a valid listing; with --pr-author, the listing's author must be the pull
 request's author.
+
+linuxlive.com opens pull requests for people who submit from the site: on a
+branch submit/<login>/<slug> in this repository, under the account in
+LIBRARY_SITE_SUBMITTERS (default Eric-Ness). Such a pull request (--same-repo,
+--head-ref) counts as <login>'s: the listing's author must be <login>, and it
+may change only distros/<slug>/. Pull requests from forks never count as the
+site's, whatever their branch is called.
 
 A distro whose spec runs code of its own (scripts or GitHub repos) is listed,
 with every script and repo, in the job summary for the reviewer.
@@ -41,6 +48,8 @@ SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]")
 RESERVED = {"lawn-darts-linux", "testos", "index"}
 LICENSES = {"MIT-0", "MIT", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"}
 MAX_BYTES = 30 * 1024 * 1024
+# linuxlive.com's submissions: a branch submit/<login>/<slug> (see the docstring).
+SITE_BRANCH = re.compile(r"submit/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([a-z0-9][a-z0-9-]*)")
 MAX_SCRIPT_BYTES = 256 * 1024
 # A boot splash's Plymouth script (branding.splash, linuxlive v0.9.0); the
 # pipeline's own limit. Its images are PNGs in assets/ like the other art.
@@ -77,6 +86,20 @@ def site_repo_problem(value: object, author: object) -> str | None:
         return f"site_repo must be a repository of the listing's author ({author}), not of {value.split('/')[0]}"
     return None
 MAGIC = {".png": b"\x89PNG\r\n\x1a\n", ".jpg": b"\xff\xd8\xff", ".jpeg": b"\xff\xd8\xff"}
+
+
+def site_submitters() -> set[str]:
+    """The accounts linuxlive.com opens pull requests as, lowercased."""
+    names = os.environ.get("LIBRARY_SITE_SUBMITTERS", "Eric-Ness")
+    return {n.strip().lower() for n in names.split(",") if n.strip()}
+
+
+def submitted_for(pr_author: str | None, head_ref: str | None, same_repo: bool) -> tuple[str, str] | None:
+    """(login, slug) when linuxlive.com opened this pull request for login, else None."""
+    if not pr_author or not head_ref or not same_repo or pr_author.lower() not in site_submitters():
+        return None
+    match = SITE_BRANCH.fullmatch(head_ref)
+    return (match.group(1), match.group(2)) if match else None
 
 
 def changed(base: str, head: str, since_branch: bool) -> list[str]:
@@ -225,6 +248,8 @@ def main() -> int:
     parser.add_argument("--slug")
     parser.add_argument("--all", action="store_true", help="every distro folder (the monthly rebuild)")
     parser.add_argument("--pr-author")
+    parser.add_argument("--head-ref", help="the pull request's branch")
+    parser.add_argument("--same-repo", action="store_true", help="the branch is in this repository, not a fork")
     parser.add_argument("--many", action="store_true", help="allow several folders (a push to main)")
     args = parser.parse_args()
 
@@ -249,11 +274,17 @@ def main() -> int:
             problems.append(f"{path}: a pull request may only change files in one distros/<slug>/ folder")
     if not (args.many or args.all) and len(slugs) > 1:
         problems.append(f"one distro per pull request; this one changes {', '.join(sorted(slugs))}")
+    pr_author = args.pr_author
+    if site := submitted_for(args.pr_author, args.head_ref, args.same_repo):
+        pr_author, site_slug = site
+        print(f"Submitted from linuxlive.com for {pr_author}")
+        if slugs - {site_slug}:
+            problems.append(f"the branch {args.head_ref} may only change distros/{site_slug}/")
     build = sorted(s for s in slugs if (ROOT / "distros" / s).is_dir())
     # Removal deletes library/<slug>/ in R2, so only ever a well-formed slug.
     remove = sorted(s for s in slugs - set(build) if SLUG.fullmatch(s))
     for slug in build:
-        problems += check_folder(slug, args.pr_author)
+        problems += check_folder(slug, pr_author)
 
     if problems:
         print("LISTING CHECK FAILED:\n- " + "\n- ".join(problems), file=sys.stderr)

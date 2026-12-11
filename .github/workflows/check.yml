@@ -34,7 +34,14 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: python scripts/check_listing.py "$BASE" "$HEAD" --pr-author "$AUTHOR"
+          # linuxlive.com's submissions are branches here, submit/<login>/<slug>
+          # (see scripts/check_listing.py); a fork's branch never counts as one.
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          site=()
+          if [ "$SAME_REPO" = true ]; then site=(--head-ref "$HEAD_REF" --same-repo); fi
+          python scripts/check_listing.py "$BASE" "$HEAD" --pr-author "$AUTHOR" "${site[@]}"
 
   build:
     name: build (${{ matrix.slug }})
