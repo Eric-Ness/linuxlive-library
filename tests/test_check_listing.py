@@ -178,6 +178,18 @@ class SiteSubmissionTest(unittest.TestCase):
             with self.subTest(ref=ref):
                 self.assertIsNone(check_listing.submitted_for("Eric-Ness", ref, True))
 
+    def test_member_branch_counts_as_the_email_account(self):
+        self.assertEqual(check_listing.submitted_for("Eric-Ness", "member/jane/fish-linux", True), ("~jane", "fish-linux"))
+
+    def test_member_branch_from_a_fork_or_someone_else_never_counts(self):
+        self.assertIsNone(check_listing.submitted_for("Eric-Ness", "member/jane/fish-linux", False))
+        self.assertIsNone(check_listing.submitted_for("mallory", "member/jane/fish-linux", True))
+
+    def test_bad_member_branches_are_the_author_s_own(self):
+        for ref in ("member/Jane/fish-linux", "member/ja/fish-linux", "member/-jane/fish-linux", "member/jane", "member/~jane/fish-linux", "member/" + "a" * 31 + "/x-os"):
+            with self.subTest(ref=ref):
+                self.assertIsNone(check_listing.submitted_for("Eric-Ness", ref, True))
+
     def test_submitters_come_from_the_environment(self):
         old = check_listing.os.environ.get("LIBRARY_SITE_SUBMITTERS")
         check_listing.os.environ["LIBRARY_SITE_SUBMITTERS"] = "linuxlive-com[bot], Other"

@@ -19,8 +19,11 @@ linuxlive.com opens pull requests for people who submit from the site: on a
 branch submit/<login>/<slug> in this repository, under the account in
 LIBRARY_SITE_SUBMITTERS (default Eric-Ness). Such a pull request (--same-repo,
 --head-ref) counts as <login>'s: the listing's author must be <login>, and it
-may change only distros/<slug>/. Pull requests from forks never count as the
-site's, whatever their branch is called.
+may change only distros/<slug>/. People without a GitHub account sign in to
+linuxlive.com with an email address and are named ~<handle> (a GitHub login
+never has a ~): their pull requests are on member/<handle>/<slug> and count as
+~<handle>'s the same way. Pull requests from forks never count as the site's,
+whatever their branch is called.
 
 A distro whose spec runs code of its own (scripts or GitHub repos) is listed,
 with every script and repo, in the job summary for the reviewer.
@@ -50,6 +53,8 @@ LICENSES = {"MIT-0", "MIT", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"}
 MAX_BYTES = 30 * 1024 * 1024
 # linuxlive.com's submissions: a branch submit/<login>/<slug> (see the docstring).
 SITE_BRANCH = re.compile(r"submit/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([a-z0-9][a-z0-9-]*)")
+# An email account's handle on linuxlive.com (src/worker/members.js there), without its ~.
+MEMBER_BRANCH = re.compile(r"member/([a-z0-9][a-z0-9-]{1,28}[a-z0-9])/([a-z0-9][a-z0-9-]*)")
 MAX_SCRIPT_BYTES = 256 * 1024
 # A boot splash's Plymouth script (branding.splash, linuxlive v0.9.0); the
 # pipeline's own limit. Its images are PNGs in assets/ like the other art.
@@ -98,8 +103,11 @@ def submitted_for(pr_author: str | None, head_ref: str | None, same_repo: bool) 
     """(login, slug) when linuxlive.com opened this pull request for login, else None."""
     if not pr_author or not head_ref or not same_repo or pr_author.lower() not in site_submitters():
         return None
-    match = SITE_BRANCH.fullmatch(head_ref)
-    return (match.group(1), match.group(2)) if match else None
+    if match := SITE_BRANCH.fullmatch(head_ref):
+        return (match.group(1), match.group(2))
+    if match := MEMBER_BRANCH.fullmatch(head_ref):
+        return ("~" + match.group(1), match.group(2))
+    return None
 
 
 def changed(base: str, head: str, since_branch: bool) -> list[str]:
