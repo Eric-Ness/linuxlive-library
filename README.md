@@ -8,6 +8,15 @@ download, no account needed.
 
 ## Add your distro
 
+The easy way is on linuxlive.com: make your distro in the
+[Workshop](https://linuxlive.com/workshop/), sign in with GitHub, and choose
+**Share it in the Library**, there or on a finished build's page. linuxlive.com
+opens the pull request for you, on a branch `submit/<your-login>/<slug>` in this
+repository, and mentions you in it so you can follow the review. You need no
+repository or build of your own; CI builds and boot-tests it here.
+
+To do it by hand instead:
+
 1. Make it first: start from the template
    [Eric-Ness/linuxlive-distro](https://github.com/Eric-Ness/linuxlive-distro)
    (or the wizard on linuxlive.com) and get a green build in your own GitHub.

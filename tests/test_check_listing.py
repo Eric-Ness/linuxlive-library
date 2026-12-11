@@ -158,6 +158,39 @@ class CheckFolderTest(unittest.TestCase):
                 self.assertIn("site_repo must be a GitHub repository as owner/name", problems[0])
 
 
+class SiteSubmissionTest(unittest.TestCase):
+    """Pull requests linuxlive.com opens for people: branches submit/<login>/<slug> here."""
+
+    def test_site_branch_counts_as_the_submitter(self):
+        self.assertEqual(check_listing.submitted_for("Eric-Ness", "submit/fishfan/fish-linux", True), ("fishfan", "fish-linux"))
+
+    def test_site_account_is_case_blind(self):
+        self.assertEqual(check_listing.submitted_for("eric-ness", "submit/a-b/x-os", True), ("a-b", "x-os"))
+
+    def test_fork_branch_never_counts(self):
+        self.assertIsNone(check_listing.submitted_for("Eric-Ness", "submit/fishfan/fish-linux", False))
+
+    def test_someone_else_with_a_site_branch_counts_as_themselves(self):
+        self.assertIsNone(check_listing.submitted_for("mallory", "submit/fishfan/fish-linux", True))
+
+    def test_other_branches_are_the_author_s_own(self):
+        for ref in ("add-fish-linux", "submit/fishfan", "submit/fishfan/Fish", "submit/-x/fish-linux", "xsubmit/fishfan/fish-linux"):
+            with self.subTest(ref=ref):
+                self.assertIsNone(check_listing.submitted_for("Eric-Ness", ref, True))
+
+    def test_submitters_come_from_the_environment(self):
+        old = check_listing.os.environ.get("LIBRARY_SITE_SUBMITTERS")
+        check_listing.os.environ["LIBRARY_SITE_SUBMITTERS"] = "linuxlive-com[bot], Other"
+        try:
+            self.assertEqual(check_listing.submitted_for("other", "submit/fishfan/fish-linux", True), ("fishfan", "fish-linux"))
+            self.assertIsNone(check_listing.submitted_for("Eric-Ness", "submit/fishfan/fish-linux", True))
+        finally:
+            if old is None:
+                del check_listing.os.environ["LIBRARY_SITE_SUBMITTERS"]
+            else:
+                check_listing.os.environ["LIBRARY_SITE_SUBMITTERS"] = old
+
+
 class LibraryFoldersTest(unittest.TestCase):
     def test_every_listed_distro_passes(self):
         for folder in sorted((check_listing.ROOT / "distros").iterdir()):
