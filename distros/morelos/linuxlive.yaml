@@ -1,0 +1,26 @@
+# morelos, made with the linuxlive.com wizard on 2026-12-12.
+# Build it in your own GitHub from https://github.com/Eric-Ness/linuxlive-distro (see README.md)
+schema_version: 1
+name: "morelos"
+version: "0.1"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - firefox
+  - libreoffice
+  - vlc
+  - krita
+  - gimp
+  - blender
+  - gcompris
+  - tuxpaint
+  - vscode
+  - chromium
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  accent_color: "#e0661f"
+settings:
+  language: fr_FR
+  keyboard: "fr"
+  timezone: Europe/Paris
