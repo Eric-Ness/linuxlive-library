@@ -1,0 +1,27 @@
+# My Distro, made with the linuxlive.com wizard on 2026-12-18.
+# Build it in your own GitHub from https://github.com/Eric-Ness/linuxlive-distro (see README.md)
+schema_version: 1
+name: "My Distro"
+version: "0.1"
+base: debian
+desktop: kde
+apps:
+  - firefox
+  - libreoffice
+  - vscode
+  - discord
+  - steam
+  - blender
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  accent_color: "#e0661f"
+settings:
+  language: fr_FR
+  keyboard: "fr"
+  timezone: Europe/Paris
+# Your own additions. Scripts and repos run as root; read them before you share the distro.
+files:
+  - src: files/build-naimos.sh
+    dest: "/etc/build-naimos.sh"
+    mode: "0755"
