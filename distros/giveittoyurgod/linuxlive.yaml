@@ -1,0 +1,53 @@
+# Giveittoyurgod, made with the linuxlive.com wizard on 2026-12-20.
+# Build it in your own GitHub from https://github.com/Eric-Ness/linuxlive-distro (see README.md)
+schema_version: 1
+name: "Giveittoyurgod"
+version: "0.1"
+base: debian
+desktop: cinnamon
+apps:
+  - firefox
+  - libreoffice
+  - vlc
+  - flatseal
+  - gcompris
+  - tuxpaint
+  - discord
+  - heroic
+  - steam
+  - vscode
+  - lutris
+  - kdenlive
+  - obs-studio
+  - audacity
+  - blender
+  - krita
+  - gimp
+  - inkscape
+  - thunderbird
+  - chromium
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  accent_color: "#b9822f"
+  look: linuxlive
+  style:
+    start: playful
+    colors:
+      paper: "#f7f1e3"
+      ink: "#12303d"
+      main: "#12485a"
+      bar: "#0c2b3a"
+settings:
+  keyboard: "tr"
+  timezone: America/Belem
+  hostname: enes
+  autologin: true
+  dock:
+    - libreoffice
+    - tuxpaint
+    - discord
+    - heroic
+    - vscode
+    - kdenlive
+    - chromium
