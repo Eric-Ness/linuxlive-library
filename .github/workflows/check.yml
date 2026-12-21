@@ -50,7 +50,7 @@ jobs:
     strategy:
       matrix:
         slug: ${{ fromJSON(needs.listing.outputs.build) }}
-    uses: Eric-Ness/linuxlive/.github/workflows/build.yml@v0.11.1
+    uses: Eric-Ness/linuxlive/.github/workflows/build.yml@v0.11.2
     with:
       spec: distros/${{ matrix.slug }}/linuxlive.yaml
       name: ${{ matrix.slug }}
