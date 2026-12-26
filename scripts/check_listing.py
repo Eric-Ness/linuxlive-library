@@ -112,11 +112,12 @@ def submitted_for(pr_author: str | None, head_ref: str | None, same_repo: bool) 
 
 def changed(base: str, head: str, since_branch: bool) -> list[str]:
     span = f"{base}...{head}" if since_branch else f"{base}..{head}"
+    # -z: without it git quotes and escapes names that are not plain ASCII.
     out = subprocess.run(
-        ["git", "-C", str(ROOT), "diff", "--name-only", "--no-renames", span],
-        check=True, capture_output=True, text=True,
+        ["git", "-C", str(ROOT), "diff", "--name-only", "--no-renames", "-z", span],
+        check=True, capture_output=True, encoding="utf-8",
     ).stdout
-    return [line for line in out.splitlines() if line]
+    return [path for path in out.split(chr(0)) if path]
 
 
 def check_folder(slug: str, pr_author: str | None) -> list[str]:
