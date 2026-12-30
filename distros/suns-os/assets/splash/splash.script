@@ -1,0 +1,34 @@
+# Suns OS - Plymouth boot splash
+# Logo fades in, holds briefly, then fades out to black.
+
+logo_image = Image("logo.png");
+logo_sprite = Sprite(logo_image);
+
+logo_sprite.SetX(Window.GetWidth() / 2 - logo_image.GetWidth() / 2);
+logo_sprite.SetY(Window.GetHeight() / 2 - logo_image.GetHeight() / 2);
+
+start_time = Plymouth.GetTime();
+
+fun refresh_callback ()
+{
+    elapsed = Plymouth.GetTime() - start_time;
+
+    if (elapsed < 0.8)
+        opacity = elapsed / 0.8;
+    else if (elapsed < 1.5)
+        opacity = 1.0;
+    else if (elapsed < 2.5)
+        opacity = 1.0 - ((elapsed - 1.5) / 1.0);
+    else
+        opacity = 0.0;
+
+    if (opacity < 0.0)
+        opacity = 0.0;
+    if (opacity > 1.0)
+        opacity = 1.0;
+
+    logo_sprite.SetOpacity(opacity);
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetRefreshRate(30);
