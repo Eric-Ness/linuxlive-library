@@ -1,0 +1,51 @@
+# SUNS OS, made with the linuxlive.com wizard on 2026-12-30.
+# Build it in your own GitHub from https://github.com/Eric-Ness/linuxlive-distro (see README.md)
+schema_version: 1
+name: "SUNS OS"
+version: "1.0"
+base: ubuntu
+desktop: kde
+apps:
+  - firefox
+  - libreoffice
+  - vlc
+  - tuxpaint
+  - obs-studio
+  - kdenlive
+  - vscode
+  - thunderbird
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  accent_color: "#e0661f"
+  splash:
+    script: assets/splash/splash.script
+    images:
+      - assets/splash/logo.png
+settings:
+  language: pt_BR
+  keyboard: "br"
+  timezone: America/Sao_Paulo
+# Your own additions. Scripts and repos run as root; read them before you share the distro.
+packages:
+  - kde-config-gtk-style
+  - breeze-icon-theme
+  - plymouth
+  - plymouth-themes
+files:
+  - src: files/Gemini_Generated_Image-3-.jpeg
+    dest: "/etc/Gemini_Generated_Image-3-.jpeg"
+    mode: "0644"
+  - src: files/index.theme
+    dest: "/etc/index.theme"
+    mode: "0644"
+  - src: files/Gemini_Generated_Image-4-.jpeg
+    dest: "/etc/Gemini_Generated_Image-4-.jpeg"
+    mode: "0644"
+scripts:
+  build:
+    - scripts/build.sh
+  first-boot:
+    - scripts/first-boot.sh
+  first-login:
+    - scripts/first-login.sh
