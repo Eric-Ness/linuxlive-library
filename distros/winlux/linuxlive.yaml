@@ -1,0 +1,54 @@
+# WINLUX, made with the linuxlive.com wizard on 2027-01-01.
+# Build it in your own GitHub from https://github.com/Eric-Ness/linuxlive-distro (see README.md)
+schema_version: 1
+name: "WINLUX"
+version: "1.1"
+base: fedora
+desktop: cinnamon
+apps:
+  - firefox
+  - libreoffice
+  - vlc
+  - obs-studio
+flathub:
+  - com.google.Chrome
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  accent_color: "#b9822f"
+  look: linuxlive
+  style:
+    start: chart
+    colors:
+      paper: "#f7f1e3"
+      ink: "#12303d"
+      main: "#12485a"
+      bar: "#b0babf"
+    corners: very-round
+    menu: list
+  splash:
+    script: assets/splash/splash.script
+    images:
+      - assets/splash/logo.png
+settings:
+  language: pt_BR
+  keyboard: "br"
+  timezone: America/Sao_Paulo
+# Your own additions. Scripts and repos run as root; read them before you share the distro.
+files:
+  - src: files/WhatsApp-Image-2027-01-01-at-15.24.40-1-.jpeg
+    dest: "/etc/WhatsApp-Image-2027-01-01-at-15.24.40-1-.jpeg"
+    mode: "0644"
+  - src: files/WhatsApp-Image-2027-01-01-at-15.24.40_512x512-1-.jpg
+    dest: "/etc/WhatsApp-Image-2027-01-01-at-15.24.40_512x512-1-.jpg"
+    mode: "0644"
+  - src: files/frutiger-metro-blue.jfif
+    dest: "/etc/frutiger-metro-blue.jfif"
+    mode: "0644"
+scripts:
+  build:
+    - scripts/build.sh
+  first-boot:
+    - scripts/first-boot.sh
+  first-login:
+    - scripts/first-login.sh
