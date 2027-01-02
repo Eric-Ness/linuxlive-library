@@ -1,0 +1,24 @@
+# FurinaOS, made with the linuxlive.com wizard on 2027-01-01.
+# Build it in your own GitHub from https://github.com/Eric-Ness/linuxlive-distro (see README.md)
+schema_version: 1
+name: "FurinaOS"
+version: "0.1"
+base: ubuntu
+desktop: cinnamon
+apps:
+  - discord
+  - lutris
+flathub:
+  - com.github.libresprite.LibreSprite
+  - com.brave.Browser
+branding:
+  wallpaper: assets/wallpaper.png
+  logo: assets/logo.png
+  look: linuxlive
+  style:
+    start: console
+settings:
+  language: es_MX
+  keyboard: "es"
+  hostname: futinaos
+  autologin: true
